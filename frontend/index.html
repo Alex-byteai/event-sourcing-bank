@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Sourcing Bank - Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      opacity: 0.9;
+      font-size: 1.1rem;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      padding: 30px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #dee2e6;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #667eea;
+      margin-bottom: 5px;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      padding: 30px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .panel h2 {
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      color: #667eea;
+      border-bottom: 2px solid #667eea;
+      padding-bottom: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #495057;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .accounts-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .account-item {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+
+    .account-item:hover {
+      background: #e9ecef;
+      border-color: #667eea;
+    }
+
+    .account-item.selected {
+      background: #e7f1ff;
+      border-color: #667eea;
+    }
+
+    .account-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .account-id {
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .account-balance {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #28a745;
+    }
+
+    .account-owner {
+      color: #6c757d;
+      font-size: 0.9rem;
+    }
+
+    .transactions-list {
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .transaction-item {
+      background: #f8f9fa;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .transaction-deposito {
+      border-left: 4px solid #28a745;
+    }
+
+    .transaction-retiro {
+      border-left: 4px solid #dc3545;
+    }
+
+    .transaction-type {
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.85rem;
+    }
+
+    .transaction-amount {
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+
+    .amount-positive {
+      color: #28a745;
+    }
+
+    .amount-negative {
+      color: #dc3545;
+    }
+
+    .events-list {
+      max-height: 500px;
+      overflow-y: auto;
+      background: #1e1e1e;
+      padding: 15px;
+      border-radius: 8px;
+      color: #d4d4d4;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+    }
+
+    .event-item {
+      margin-bottom: 15px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #333;
+    }
+
+    .event-type {
+      color: #4ec9b0;
+      font-weight: bold;
+    }
+
+    .event-timestamp {
+      color: #858585;
+      font-size: 0.8rem;
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: white;
+      padding: 15px 25px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      display: none;
+      z-index: 1000;
+      border-left: 4px solid #28a745;
+    }
+
+    .toast.show {
+      display: block;
+      animation: slideIn 0.3s;
+    }
+
+    .toast.error {
+      border-left-color: #dc3545;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .time-travel-section {
+      background: #fff3cd;
+      border: 2px solid #ffc107;
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 20px;
+    }
+
+    .time-travel-result {
+      margin-top: 15px;
+      padding: 15px;
+      background: white;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    .tab {
+      padding: 10px 20px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      color: #6c757d;
+      font-weight: 600;
+    }
+
+    .tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="container">
+    <header>
+      <h1>🏦 Event Sourcing Bank</h1>
+      <p class="subtitle">Demostración de Event Sourcing en Arquitectura Cloud</p>
+    </header>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-value" id="totalCuentas">0</div>
+        <div class="stat-label">Total Cuentas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="saldoTotal">$0</div>
+        <div class="stat-label">Saldo Total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalDepositos">0</div>
+        <div class="stat-label">Depósitos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalRetiros">0</div>
+        <div class="stat-label">Retiros</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalEventos">0</div>
+        <div class="stat-label">Eventos Totales</div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="panel">
+        <h2>📝 Comandos</h2>
+        
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab(event, 'crear')">Crear Cuenta</button>
+          <button class="tab" onclick="switchTab(event, 'deposito')">Depósito</button>
+          <button class="tab" onclick="switchTab(event, 'retiro')">Retiro</button>
+        </div>
+
+        <div id="tab-crear" class="tab-content active">
+          <div class="form-group">
+            <label>ID de Cuenta:</label>
+            <input type="text" id="nuevaCuentaId" placeholder="CTA-001">
+          </div>
+          <div class="form-group">
+            <label>Titular:</label>
+            <input type="text" id="nuevoTitular" placeholder="Juan Pérez">
+          </div>
+          <div class="form-group">
+            <label>Depósito Inicial:</label>
+            <input type="number" id="depositoInicial" placeholder="1000" step="0.01">
+          </div>
+          <button onclick="crearCuenta()">✓ Crear Cuenta</button>
+        </div>
+
+        <div id="tab-deposito" class="tab-content">
+          <div class="form-group">
+            <label>ID de Cuenta:</label>
+            <input type="text" id="depositoCuentaId" placeholder="CTA-001">
+          </div>
+          <div class="form-group">
+            <label>Monto:</label>
+            <input type="number" id="depositoMonto" placeholder="500" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Descripción:</label>
+            <input type="text" id="depositoDescripcion" placeholder="Depósito en efectivo">
+          </div>
+          <button onclick="realizarDeposito()">💰 Depositar</button>
+        </div>
+
+        <div id="tab-retiro" class="tab-content">
+          <div class="form-group">
+            <label>ID de Cuenta:</label>
+            <input type="text" id="retiroCuentaId" placeholder="CTA-001">
+          </div>
+          <div class="form-group">
+            <label>Monto:</label>
+            <input type="number" id="retiroMonto" placeholder="200" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Descripción:</label>
+            <input type="text" id="retiroDescripcion" placeholder="Retiro en cajero">
+          </div>
+          <button onclick="realizarRetiro()">💸 Retirar</button>
+        </div>
+
+        <div class="time-travel-section">
+          <h3 style="margin-bottom: 15px;">⏰ Viaje en el Tiempo (Auditoría)</h3>
+          <div class="form-group">
+            <label>ID de Cuenta:</label>
+            <input type="text" id="auditoriaCuentaId" placeholder="CTA-001">
+          </div>
+          <div class="form-group">
+            <label>Fecha y Hora:</label>
+            <input type="datetime-local" id="auditoriaFecha">
+          </div>
+          <button onclick="consultarSaldoHistorico()">🔍 Consultar Saldo</button>
+          <div id="timeTravelResult" class="time-travel-result" style="display: none;">
+            <div style="font-size: 0.9rem; color: #6c757d;">Saldo en la fecha:</div>
+            <div style="font-size: 2rem; font-weight: bold; color: #667eea;" id="saldoHistorico">$0</div>
+          </div>
+        </div>
+
+        <button class="btn-secondary" onclick="reconstruirProyecciones()" style="margin-top: 20px;">
+          🔄 Reconstruir Proyecciones
+        </button>
+      </div>
+
+      <div class="panel">
+        <h2>👥 Cuentas</h2>
+        <div class="accounts-list" id="accountsList">
+          <p style="text-align: center; color: #6c757d;">Cargando cuentas...</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>📊 Transacciones</h2>
+        <p style="margin-bottom: 15px; color: #6c757d;" id="transaccionesTitulo">
+          Selecciona una cuenta para ver transacciones
+        </p>
+        <div class="transactions-list" id="transactionsList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>📜 Event Stream</h2>
+        <p style="margin-bottom: 15px; color: #6c757d;" id="eventosTitulo">
+          Selecciona una cuenta para ver eventos
+        </p>
+        <div class="events-list" id="eventsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = window.location.origin + '/api';
+    let selectedAccountId = null;
+
+    // Inicialización
+    window.onload = () => {
+      cargarEstadisticas();
+      cargarCuentas();
+      setInterval(cargarEstadisticas, 5000);
+    };
+
+    // Toast notification
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast ${type} show`;
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // Switch tabs
+    function switchTab(evt, tabName) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      if (evt && evt.target) evt.target.classList.add('active');
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+    }
+
+    // Cargar estadísticas
+    async function cargarEstadisticas() {
+      try {
+        const response = await fetch(`${API_URL}/queries/estadisticas`);
+        const stats = await response.json();
+        
+        document.getElementById('totalCuentas').textContent = stats.total_cuentas || 0;
+        document.getElementById('saldoTotal').textContent = `${parseFloat(stats.saldo_total || 0).toFixed(2)}`;
+        document.getElementById('totalDepositos').textContent = stats.total_depositos || 0;
+        document.getElementById('totalRetiros').textContent = stats.total_retiros || 0;
+        document.getElementById('totalEventos').textContent = stats.total_eventos || 0;
+      } catch (error) {
+        console.error('Error al cargar estadísticas:', error);
+      }
+    }
+
+    // Cargar cuentas
+    async function cargarCuentas() {
+      try {
+        const response = await fetch(`${API_URL}/queries/cuentas`);
+        const cuentas = await response.json();
+        
+        const lista = document.getElementById('accountsList');
+        
+        if (cuentas.length === 0) {
+          lista.innerHTML = '<p style="text-align: center; color: #6c757d;">No hay cuentas aún</p>';
+          return;
+        }
+        
+        lista.innerHTML = cuentas.map(cuenta => `
+          <div class="account-item ${cuenta.cuenta_id === selectedAccountId ? 'selected' : ''}" 
+               onclick="seleccionarCuenta('${cuenta.cuenta_id}')">
+            <div class="account-header">
+              <span class="account-id">${cuenta.cuenta_id}</span>
+              <span class="account-balance">${parseFloat(cuenta.saldo).toFixed(2)}</span>
+            </div>
+            <div class="account-owner">${cuenta.titular}</div>
+            <div style="font-size: 0.8rem; color: #6c757d; margin-top: 5px;">
+              Estado: ${cuenta.estado} | Versión: ${cuenta.version}
+            </div>
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('Error al cargar cuentas:', error);
+      }
+    }
+
+    // Seleccionar cuenta
+    function seleccionarCuenta(cuentaId) {
+      selectedAccountId = cuentaId;
+      cargarCuentas();
+      cargarTransacciones(cuentaId);
+      cargarEventos(cuentaId);
+    }
+
+    // Cargar transacciones
+    async function cargarTransacciones(cuentaId) {
+      try {
+        const response = await fetch(`${API_URL}/queries/cuentas/${cuentaId}/transacciones`);
+        const transacciones = await response.json();
+        
+        document.getElementById('transaccionesTitulo').textContent = 
+          `Transacciones de ${cuentaId}`;
+        
+        const lista = document.getElementById('transactionsList');
+        
+        if (transacciones.length === 0) {
+          lista.innerHTML = '<p style="text-align: center; color: #6c757d;">No hay transacciones</p>';
+          return;
+        }
+        
+        lista.innerHTML = transacciones.map(t => `
+          <div class="transaction-item transaction-${t.tipo.toLowerCase()}">
+            <div>
+              <div class="transaction-type">${t.tipo}</div>
+              <div style="font-size: 0.85rem; color: #6c757d;">
+                ${t.descripcion || 'Sin descripción'}
+              </div>
+              <div style="font-size: 0.75rem; color: #858585; margin-top: 3px;">
+                ${new Date(t.fecha).toLocaleString('es-ES')}
+              </div>
+            </div>
+            <div>
+              <div class="transaction-amount ${t.tipo === 'DEPOSITO' ? 'amount-positive' : 'amount-negative'}">
+                ${t.tipo === 'DEPOSITO' ? '+' : '-'}${parseFloat(t.monto).toFixed(2)}
+              </div>
+              <div style="font-size: 0.8rem; color: #6c757d; text-align: right;">
+                Saldo: ${parseFloat(t.saldo_nuevo).toFixed(2)}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('Error al cargar transacciones:', error);
+      }
+    }
+
+    // Cargar eventos
+    async function cargarEventos(cuentaId) {
+      try {
+        const response = await fetch(`${API_URL}/queries/cuentas/${cuentaId}/eventos`);
+        const eventos = await response.json();
+        
+        document.getElementById('eventosTitulo').textContent = 
+          `Event Stream de ${cuentaId}`;
+        
+        const lista = document.getElementById('eventsList');
+        
+        if (eventos.length === 0) {
+          lista.innerHTML = '<p style="text-align: center;">No hay eventos</p>';
+          return;
+        }
+        
+        lista.innerHTML = eventos.map(e => `
+          <div class="event-item">
+            <div class="event-type">${e.type}</div>
+            <div class="event-timestamp">Version: ${e.version} | ${new Date(e.timestamp).toLocaleString('es-ES')}</div>
+            <pre style="margin-top: 8px; color: #ce9178;">${JSON.stringify(e.data, null, 2)}</pre>
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('Error al cargar eventos:', error);
+      }
+    }
+
+    // Crear cuenta
+    async function crearCuenta() {
+      const cuentaId = document.getElementById('nuevaCuentaId').value.trim();
+      const titular = document.getElementById('nuevoTitular').value.trim();
+      const depositoInicial = parseFloat(document.getElementById('depositoInicial').value) || 0;
+
+      if (!cuentaId || !titular) {
+        showToast('ID y titular son requeridos', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/commands/crear-cuenta`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cuentaId, titular, depositoInicial })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          showToast('¡Cuenta creada exitosamente!');
+          document.getElementById('nuevaCuentaId').value = '';
+          document.getElementById('nuevoTitular').value = '';
+          document.getElementById('depositoInicial').value = '';
+          setTimeout(() => {
+            cargarEstadisticas();
+            cargarCuentas();
+          }, 500);
+        } else {
+          showToast(result.error, 'error');
+        }
+      } catch (error) {
+        showToast('Error al crear cuenta', 'error');
+      }
+    }
+
+    // Realizar depósito
+    async function realizarDeposito() {
+      const cuentaId = document.getElementById('depositoCuentaId').value.trim();
+      const monto = parseFloat(document.getElementById('depositoMonto').value);
+      const descripcion = document.getElementById('depositoDescripcion').value.trim();
+
+      if (!cuentaId || !monto || monto <= 0) {
+        showToast('Datos inválidos', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/commands/depositar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cuentaId, monto, descripcion })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          showToast(`¡Depósito exitoso! Nuevo saldo: ${result.nuevoSaldo.toFixed(2)}`);
+          document.getElementById('depositoMonto').value = '';
+          document.getElementById('depositoDescripcion').value = '';
+          setTimeout(() => {
+            cargarEstadisticas();
+            cargarCuentas();
+            if (selectedAccountId === cuentaId) {
+              cargarTransacciones(cuentaId);
+              cargarEventos(cuentaId);
+            }
+          }, 500);
+        } else {
+          showToast(result.error, 'error');
+        }
+      } catch (error) {
+        showToast('Error al realizar depósito', 'error');
+      }
+    }
+
+    // Realizar retiro
+    async function realizarRetiro() {
+      const cuentaId = document.getElementById('retiroCuentaId').value.trim();
+      const monto = parseFloat(document.getElementById('retiroMonto').value);
+      const descripcion = document.getElementById('retiroDescripcion').value.trim();
+
+      if (!cuentaId || !monto || monto <= 0) {
+        showToast('Datos inválidos', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/commands/retirar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cuentaId, monto, descripcion })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          showToast(`¡Retiro exitoso! Nuevo saldo: ${result.nuevoSaldo.toFixed(2)}`);
+          document.getElementById('retiroMonto').value = '';
+          document.getElementById('retiroDescripcion').value = '';
+          setTimeout(() => {
+            cargarEstadisticas();
+            cargarCuentas();
+            if (selectedAccountId === cuentaId) {
+              cargarTransacciones(cuentaId);
+              cargarEventos(cuentaId);
+            }
+          }, 500);
+        } else {
+          showToast(result.error, 'error');
+        }
+      } catch (error) {
+        showToast('Error al realizar retiro', 'error');
+      }
+    }
+
+    // Consultar saldo histórico (Time Travel)
+    async function consultarSaldoHistorico() {
+      const cuentaId = document.getElementById('auditoriaCuentaId').value.trim();
+      const fecha = document.getElementById('auditoriaFecha').value;
+
+      if (!cuentaId || !fecha) {
+        showToast('ID de cuenta y fecha son requeridos', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${API_URL}/queries/cuentas/${cuentaId}/saldo-en-fecha?fecha=${fecha}`
+        );
+        const result = await response.json();
+
+        if (response.ok) {
+          document.getElementById('timeTravelResult').style.display = 'block';
+          document.getElementById('saldoHistorico').textContent = 
+            `${result.saldo.toFixed(2)}`;
+          showToast('Saldo consultado');
+        } else {
+          showToast('Error al consultar saldo', 'error');
+        }
+      } catch (error) {
+        showToast('Error al consultar saldo', 'error');
+      }
+    }
+
+    async function reconstruirProyecciones() {
+      try {
+        const response = await fetch(`${API_URL}/admin/rebuild-projections`, {
+          method: 'POST'
+        });
+        const result = await response.json();
+        if (response.ok) {
+          showToast('Proyecciones reconstruidas');
+          await cargarEstadisticas();
+          await cargarCuentas();
+          if (selectedAccountId) {
+            await cargarTransacciones(selectedAccountId);
+            await cargarEventos(selectedAccountId);
+          }
+        } else {
+          showToast(result.error || 'Error al reconstruir proyecciones', 'error');
+        }
+      } catch (error) {
+        showToast('Error al reconstruir proyecciones', 'error');
+      }
+    }
+  </script>
+</body>
+</html>
